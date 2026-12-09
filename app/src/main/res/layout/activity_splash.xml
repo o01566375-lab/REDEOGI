@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/amoled_black"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="28dp">
+
+    <ImageView
+        android:layout_width="96dp"
+        android:layout_height="96dp"
+        android:src="@drawable/ic_launcher_foreground" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.24"
+        android:text="REDEOGI"
+        android:textColor="@color/chalk_white"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.12"
+        android:text="PENCIL SKETCH EDITION // v1.1"
+        android:textColor="@color/silver_lead"
+        android:textSize="11sp" />
+
+    <ProgressBar
+        android:id="@+id/splashProgress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="180dp"
+        android:layout_height="6dp"
+        android:layout_marginTop="28dp"
+        android:max="100"
+        android:progress="0"
+        android:progressBackgroundTint="@color/graphite_dim"
+        android:progressTint="@color/chalk_white" />
+
+    <TextView
+        android:id="@+id/tvSplashStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="monospace"
+        android:text="INITIALIZING CANVAS..."
+        android:textColor="@color/silver_lead"
+        android:textSize="10sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.1"
+        android:text="THE 13TH STAR LAB STUDIO"
+        android:textColor="@color/graphite_stroke"
+        android:textSize="10sp" />
+</LinearLayout>

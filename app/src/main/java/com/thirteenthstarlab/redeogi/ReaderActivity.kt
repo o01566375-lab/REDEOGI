@@ -4,7 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -26,20 +31,31 @@ import java.io.FileOutputStream
 import java.io.StringReader
 import java.util.Locale
 import java.util.zip.ZipFile
+import kotlin.math.roundToInt
 
 class ReaderActivity : AppCompatActivity() {
 
+    private lateinit var zoomContainer: FrameLayout
     private lateinit var rvPages: RecyclerView
     private lateinit var progressBar: ProgressBar
     private lateinit var topHud: LinearLayout
     private lateinit var bottomHud: LinearLayout
     private lateinit var tvPageCounter: TextView
     private lateinit var tvReaderTitle: TextView
+    private lateinit var tvZoomLevel: TextView
+    private lateinit var tvPaddingLabel: TextView
     private lateinit var seekBarPage: SeekBar
+    private lateinit var seekBarPadding: SeekBar
 
     private var hudVisible = true
     private var totalPages = 0
     private var chapterUriString = ""
+    private var currentScale = 1.0f
+    private var panX = 0f
+
+    private lateinit var scaleDetector: ScaleGestureDetector
+    private lateinit var gestureDetector: GestureDetector
+
     private val job = Job()
     private val uiScope = CoroutineScope(Dispatchers.Main + job)
     private val prefs by lazy { getSharedPreferences("redeogi_prefs", Context.MODE_PRIVATE) }
@@ -48,13 +64,21 @@ class ReaderActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reader)
 
+        if (prefs.getBoolean("keep_screen_awake", true)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+
+        zoomContainer = findViewById(R.id.zoomContainer)
         rvPages = findViewById(R.id.rvPages)
         progressBar = findViewById(R.id.progressBar)
         topHud = findViewById(R.id.topHud)
         bottomHud = findViewById(R.id.bottomHud)
         tvPageCounter = findViewById(R.id.tvPageCounter)
         tvReaderTitle = findViewById(R.id.tvReaderTitle)
+        tvZoomLevel = findViewById(R.id.tvZoomLevel)
+        tvPaddingLabel = findViewById(R.id.tvPaddingLabel)
         seekBarPage = findViewById(R.id.seekBarPage)
+        seekBarPadding = findViewById(R.id.seekBarPadding)
 
         val chapterName = intent.getStringExtra("chapter_name") ?: "CHAPTER"
         chapterUriString = intent.getStringExtra("chapter_uri") ?: ""
@@ -65,6 +89,38 @@ class ReaderActivity : AppCompatActivity() {
 
         val layoutManager = LinearLayoutManager(this)
         rvPages.layoutManager = layoutManager
+
+        // Apply saved zoom & padding
+        val initialZoomPct = prefs.getInt("reader_zoom_pct", 100)
+        applyZoom(initialZoomPct / 100f)
+
+        val initialPadDp = prefs.getInt("reader_padding_dp", 0)
+        seekBarPadding.progress = initialPadDp
+        applyPaddingDp(initialPadDp)
+
+        // Zoom buttons
+        findViewById<TextView>(R.id.btnZoomOut).setOnClickListener {
+            applyZoom((currentScale - 0.15f).coerceIn(0.6f, 2.5f))
+        }
+        findViewById<TextView>(R.id.btnZoomIn).setOnClickListener {
+            applyZoom((currentScale + 0.15f).coerceIn(0.6f, 2.5f))
+        }
+        tvZoomLevel.setOnClickListener {
+            applyZoom(1.0f)
+        }
+
+        // Padding slider
+        seekBarPadding.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                applyPaddingDp(progress)
+                prefs.edit().putInt("reader_padding_dp", progress).apply()
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        // Pinch-to-zoom & Double-tap zoom
+        setupZoomGestures()
 
         rvPages.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -88,6 +144,62 @@ class ReaderActivity : AppCompatActivity() {
         })
 
         loadPages(Uri.parse(chapterUriString), isArchive)
+    }
+
+    private fun setupZoomGestures() {
+        scaleDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val nextScale = (currentScale * detector.scaleFactor).coerceIn(0.6f, 2.5f)
+                applyZoom(nextScale)
+                return true
+            }
+        })
+
+        gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                val target = if (currentScale > 1.15f) 1.0f else 1.85f
+                applyZoom(target)
+                return true
+            }
+
+            override fun onScroll(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                distanceX: Float,
+                distanceY: Float
+            ): Boolean {
+                if (currentScale > 1.0f) {
+                    val maxPan = (zoomContainer.width * (currentScale - 1.0f)) / 2f
+                    panX = (panX - distanceX).coerceIn(-maxPan, maxPan)
+                    zoomContainer.translationX = panX
+                }
+                return false
+            }
+        })
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(ev)
+        gestureDetector.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun applyZoom(scale: Float) {
+        currentScale = scale
+        zoomContainer.scaleX = currentScale
+        zoomContainer.scaleY = currentScale
+        if (currentScale <= 1.0f) {
+            panX = 0f
+            zoomContainer.translationX = 0f
+        }
+        val pct = (currentScale * 100).roundToInt()
+        tvZoomLevel.text = "$pct%"
+    }
+
+    private fun applyPaddingDp(dp: Int) {
+        tvPaddingLabel.text = "PAD:$dp"
+        val px = (dp * resources.displayMetrics.density).roundToInt()
+        rvPages.setPadding(px, 0, px, 0)
     }
 
     private fun loadPages(uri: Uri, isArchive: Boolean) {

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_sketch_dialog"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.14"
+        android:text="READER SETTINGS"
+        android:textColor="@color/chalk_white"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="12dp"
+        android:background="@color/graphite_stroke" />
+
+    <!-- Default Padding Setting -->
+    <TextView
+        android:id="@+id/tvSetPaddingVal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="SIDE PADDING: 0 dp"
+        android:textColor="@color/chalk_white"
+        android:textSize="12sp" />
+
+    <SeekBar
+        android:id="@+id/sbSetPadding"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="14dp"
+        android:max="48"
+        android:progressTint="@color/chalk_white"
+        android:thumbTint="@color/chalk_white" />
+
+    <!-- Default Zoom Setting -->
+    <TextView
+        android:id="@+id/tvSetZoomVal"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:text="DEFAULT ZOOM: 100%"
+        android:textColor="@color/chalk_white"
+        android:textSize="12sp" />
+
+    <SeekBar
+        android:id="@+id/sbSetZoom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="14dp"
+        android:max="190"
+        android:progress="40"
+        android:progressTint="@color/chalk_white"
+        android:thumbTint="@color/chalk_white" />
+
+    <!-- Keep Screen Awake Toggle -->
+    <CheckBox
+        android:id="@+id/cbKeepAwake"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:buttonTint="@color/chalk_white"
+        android:fontFamily="monospace"
+        android:text="KEEP SCREEN AWAKE WHILE READING"
+        android:textColor="@color/chalk_white"
+        android:textSize="11sp" />
+
+    <!-- Clear Cache Button -->
+    <TextView
+        android:id="@+id/btnClearCache"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_sketch_card"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:text="CLEAR CHAPTER CACHE"
+        android:textColor="@color/silver_lead"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <!-- Done Button -->
+    <TextView
+        android:id="@+id/btnSaveSettings"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_sketch_button"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:letterSpacing="0.1"
+        android:text="APPLY &amp; CLOSE"
+        android:textColor="@color/chalk_white"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+</LinearLayout>

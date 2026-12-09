@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+    <!-- Subtle Graphite Corner Hatching -->
+    <path
+        android:strokeColor="#2E2E2E"
+        android:strokeWidth="1.2"
+        android:pathData="M14,26 L26,14 M14,34 L34,14 M14,42 L42,14 M94,82 L82,94 M94,74 L74,94 M94,66 L66,94" />
+</vector>

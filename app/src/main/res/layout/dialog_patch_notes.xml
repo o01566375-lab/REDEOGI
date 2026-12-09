@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_sketch_dialog"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:letterSpacing="0.14"
+        android:text="PATCH NOTES"
+        android:textColor="@color/chalk_white"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:fontFamily="monospace"
+        android:text="REDEOGI // THE 13TH STAR LAB STUDIO"
+        android:textColor="@color/silver_lead"
+        android:textSize="10sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="12dp"
+        android:background="@color/graphite_stroke" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="230dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="4dp"
+            android:text="[ v1.1 - PENCIL SKETCH EDITION ]\n+ Added Zoom In / Zoom Out buttons &amp; pinch/double-tap zoom (60% - 250%)\n+ Added live horizontal Padding Adjustment slider (0dp - 48dp)\n+ Added Patch Notes viewer &amp; Reader Settings panel\n+ Added animated Pencil Sketch loading screen\n+ Added custom hand-drawn adaptive App Icon\n+ Persistent signing key for seamless updates\n\n[ v1.0 - INITIAL RELEASE ]\n+ ZipFile CBZ/ZIP extraction engine\n+ ComicInfo.xml series &amp; chapter parser\n+ AMOLED black vertical webtoon reader"
+            android:textColor="@color/chalk_white"
+            android:textSize="11sp" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/btnCloseNotes"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_sketch_button"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:letterSpacing="0.1"
+        android:text="CLOSE LOG"
+        android:textColor="@color/chalk_white"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+</LinearLayout>
