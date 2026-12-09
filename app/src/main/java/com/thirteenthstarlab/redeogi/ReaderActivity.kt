@@ -3,14 +3,15 @@ package com.thirteenthstarlab.redeogi
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.view.View
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.documentfile.provider.DocumentFile
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CoroutineScope
@@ -90,13 +91,18 @@ class ReaderActivity : AppCompatActivity() {
                 if (isArchive) {
                     extractCbzToCache(uri)
                 } else {
-                    loadFolderImages(uri)
+                    loadFolderImagesDirectly(uri)
                 }
             }
 
             progressBar.visibility = View.GONE
             totalPages = pageModels.size
             seekBarPage.max = (totalPages - 1).coerceAtLeast(0)
+
+            if (totalPages == 0) {
+                Toast.makeText(this@ReaderActivity, "No readable JPG/PNG/WEBP pages found.", Toast.LENGTH_LONG).show()
+                return@launch
+            }
 
             val savedPage = prefs.getInt("progress_$chapterUriString", 0)
                 .coerceIn(0, (totalPages - 1).coerceAtLeast(0))
@@ -105,11 +111,9 @@ class ReaderActivity : AppCompatActivity() {
                 toggleHud()
             }
 
-            if (totalPages > 0) {
-                rvPages.scrollToPosition(savedPage)
-                tvPageCounter.text = "${savedPage + 1} / $totalPages"
-                seekBarPage.progress = savedPage
-            }
+            rvPages.scrollToPosition(savedPage)
+            tvPageCounter.text = "${savedPage + 1} / $totalPages"
+            seekBarPage.progress = savedPage
         }
     }
 
@@ -140,12 +144,37 @@ class ReaderActivity : AppCompatActivity() {
         return extracted.sortedBy { naturalSortKey(it.name) }
     }
 
-    private fun loadFolderImages(uri: Uri): List<Uri> {
-        val folder = DocumentFile.fromTreeUri(this, uri) ?: return emptyList()
-        return folder.listFiles()
-            .filter { isImageName(it.name) }
-            .sortedBy { naturalSortKey(it.name ?: "") }
-            .map { it.uri }
+    private fun loadFolderImagesDirectly(folderUri: Uri): List<Uri> {
+        val docId = if (DocumentsContract.isDocumentUri(this, folderUri)) {
+            DocumentsContract.getDocumentId(folderUri)
+        } else {
+            DocumentsContract.getTreeDocumentId(folderUri)
+        }
+
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(folderUri, docId)
+        val results = mutableListOf<Pair<String, Uri>>()
+
+        contentResolver.query(
+            childrenUri,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME
+            ),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val childId = cursor.getString(0)
+                val name = cursor.getString(1)
+                if (isImageName(name)) {
+                    val itemUri = DocumentsContract.buildDocumentUriUsingTree(folderUri, childId)
+                    results.add(name to itemUri)
+                }
+            }
+        }
+
+        return results.sortedBy { naturalSortKey(it.first) }.map { it.second }
     }
 
     private fun isImageName(name: String?): Boolean {

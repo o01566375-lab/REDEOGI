@@ -40,6 +40,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val doc = DocumentFile.fromSingleUri(this, uri)
+            val title = doc?.name?.substringBeforeLast(".") ?: "CHAPTER"
+            val intent = Intent(this, ReaderActivity::class.java).apply {
+                putExtra("chapter_name", title)
+                putExtra("chapter_uri", uri.toString())
+                putExtra("is_archive", true)
+            }
+            startActivity(intent)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -51,6 +64,10 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<LinearLayout>(R.id.btnSelectFolder).setOnClickListener {
             folderPicker.launch(null)
+        }
+
+        findViewById<LinearLayout>(R.id.btnOpenFile).setOnClickListener {
+            filePicker.launch(arrayOf("*/*"))
         }
 
         prefs.getString("saved_tree_uri", null)?.let { uriStr ->
@@ -70,50 +87,12 @@ class MainActivity : AppCompatActivity() {
         tvFolderPath.text = "ARCHIVE // ${root.name?.uppercase(Locale.ROOT) ?: "LINKED"}"
 
         val items = mutableListOf<ChapterItem>()
-        val children = root.listFiles()
-
-        val directImages = children.filter { isImageFile(it.name) }
-        if (directImages.isNotEmpty()) {
-            val key = treeUri.toString()
-            items.add(
-                ChapterItem(
-                    name = root.name ?: "Chapter",
-                    uri = treeUri,
-                    isArchive = false,
-                    lastPage = prefs.getInt("progress_$key", 0)
-                )
-            )
-        }
-
-        for (file in children) {
-            val fileName = file.name ?: continue
-            val lower = fileName.lowercase(Locale.ROOT)
-            val key = file.uri.toString()
-
-            if (file.isDirectory) {
-                items.add(
-                    ChapterItem(
-                        name = fileName,
-                        uri = file.uri,
-                        isArchive = false,
-                        lastPage = prefs.getInt("progress_$key", 0)
-                    )
-                )
-            } else if (lower.endsWith(".cbz") || lower.endsWith(".zip")) {
-                items.add(
-                    ChapterItem(
-                        name = fileName.substringBeforeLast("."),
-                        uri = file.uri,
-                        isArchive = true,
-                        lastPage = prefs.getInt("progress_$key", 0)
-                    )
-                )
-            }
-        }
+        scanDirectory(root, "", items)
 
         items.sortWith(compareBy { naturalSortKey(it.name) })
 
         if (items.isEmpty()) {
+            tvEmptyState.text = "No .cbz, .zip, or image folders found inside '${root.name}'. Try picking a specific series folder or tap OPEN CBZ/ZIP."
             tvEmptyState.visibility = View.VISIBLE
             rvChapters.visibility = View.GONE
         } else {
@@ -126,6 +105,45 @@ class MainActivity : AppCompatActivity() {
                     putExtra("is_archive", chapter.isArchive)
                 }
                 startActivity(intent)
+            }
+        }
+    }
+
+    private fun scanDirectory(dir: DocumentFile, prefix: String, out: MutableList<ChapterItem>, depth: Int = 0) {
+        if (depth > 2) return
+        val children = dir.listFiles()
+
+        val directImages = children.filter { isImageFile(it.name) }
+        if (directImages.isNotEmpty()) {
+            val key = dir.uri.toString()
+            val label = if (prefix.isEmpty()) (dir.name ?: "Chapter") else prefix
+            out.add(
+                ChapterItem(
+                    name = label,
+                    uri = dir.uri,
+                    isArchive = false,
+                    lastPage = prefs.getInt("progress_$key", 0)
+                )
+            )
+        }
+
+        for (file in children) {
+            val fileName = file.name ?: continue
+            val lower = fileName.lowercase(Locale.ROOT)
+            val key = file.uri.toString()
+            val fullName = if (prefix.isEmpty()) fileName else "$prefix / $fileName"
+
+            if (file.isDirectory) {
+                scanDirectory(file, fullName, out, depth + 1)
+            } else if (lower.endsWith(".cbz") || lower.endsWith(".zip")) {
+                out.add(
+                    ChapterItem(
+                        name = fullName.substringBeforeLast("."),
+                        uri = file.uri,
+                        isArchive = true,
+                        lastPage = prefs.getInt("progress_$key", 0)
+                    )
+                )
             }
         }
     }
