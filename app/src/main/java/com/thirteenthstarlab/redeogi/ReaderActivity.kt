@@ -19,10 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
 import java.io.File
 import java.io.FileOutputStream
+import java.io.StringReader
 import java.util.Locale
-import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 
 class ReaderActivity : AppCompatActivity() {
 
@@ -31,6 +34,7 @@ class ReaderActivity : AppCompatActivity() {
     private lateinit var topHud: LinearLayout
     private lateinit var bottomHud: LinearLayout
     private lateinit var tvPageCounter: TextView
+    private lateinit var tvReaderTitle: TextView
     private lateinit var seekBarPage: SeekBar
 
     private var hudVisible = true
@@ -49,13 +53,14 @@ class ReaderActivity : AppCompatActivity() {
         topHud = findViewById(R.id.topHud)
         bottomHud = findViewById(R.id.bottomHud)
         tvPageCounter = findViewById(R.id.tvPageCounter)
+        tvReaderTitle = findViewById(R.id.tvReaderTitle)
         seekBarPage = findViewById(R.id.seekBarPage)
 
         val chapterName = intent.getStringExtra("chapter_name") ?: "CHAPTER"
         chapterUriString = intent.getStringExtra("chapter_uri") ?: ""
         val isArchive = intent.getBooleanExtra("is_archive", false)
 
-        findViewById<TextView>(R.id.tvReaderTitle).text = chapterName
+        tvReaderTitle.text = chapterName
         findViewById<ImageButton>(R.id.btnBack).setOnClickListener { finish() }
 
         val layoutManager = LinearLayoutManager(this)
@@ -87,12 +92,19 @@ class ReaderActivity : AppCompatActivity() {
 
     private fun loadPages(uri: Uri, isArchive: Boolean) {
         uiScope.launch {
+            var detectedTitle: String? = null
             val pageModels: List<Any> = withContext(Dispatchers.IO) {
                 if (isArchive) {
-                    extractCbzToCache(uri)
+                    val result = extractCbzViaZipFile(uri)
+                    detectedTitle = result.first
+                    result.second
                 } else {
                     loadFolderImagesDirectly(uri)
                 }
+            }
+
+            if (!detectedTitle.isNullOrBlank()) {
+                tvReaderTitle.text = detectedTitle
             }
 
             progressBar.visibility = View.GONE
@@ -100,7 +112,11 @@ class ReaderActivity : AppCompatActivity() {
             seekBarPage.max = (totalPages - 1).coerceAtLeast(0)
 
             if (totalPages == 0) {
-                Toast.makeText(this@ReaderActivity, "No readable JPG/PNG/WEBP pages found.", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    this@ReaderActivity,
+                    "Archive opened, but 0 image pages were extracted.",
+                    Toast.LENGTH_LONG
+                ).show()
                 return@launch
             }
 
@@ -117,31 +133,82 @@ class ReaderActivity : AppCompatActivity() {
         }
     }
 
-    private fun extractCbzToCache(uri: Uri): List<File> {
+    private fun extractCbzViaZipFile(uri: Uri): Pair<String?, List<File>> {
         val cacheFolder = File(cacheDir, "active_chapter")
         if (cacheFolder.exists()) cacheFolder.deleteRecursively()
         cacheFolder.mkdirs()
 
+        val tempZip = File(cacheDir, "temp_archive.cbz")
+        if (tempZip.exists()) tempZip.delete()
+
+        contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(tempZip).use { output ->
+                input.copyTo(output)
+            }
+        } ?: return Pair(null, emptyList())
+
         val extracted = mutableListOf<File>()
-        contentResolver.openInputStream(uri)?.use { inputStream ->
-            ZipInputStream(inputStream).use { zis ->
-                var entry = zis.nextEntry
-                while (entry != null) {
-                    val name = entry.name
-                    if (!entry.isDirectory && isImageName(name)) {
-                        val safeName = name.replace("/", "_")
-                        val outFile = File(cacheFolder, safeName)
+        var comicTitle: String? = null
+
+        ZipFile(tempZip).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (entry.isDirectory) continue
+
+                val entryName = entry.name
+                if (entryName.endsWith("ComicInfo.xml", ignoreCase = true)) {
+                    val xmlText = zip.getInputStream(entry).bufferedReader().use { it.readText() }
+                    comicTitle = parseComicInfoTitle(xmlText)
+                } else if (isImageName(entryName)) {
+                    val safeName = entryName.replace("/", "_")
+                    val outFile = File(cacheFolder, safeName)
+                    zip.getInputStream(entry).use { zis ->
                         FileOutputStream(outFile).use { fos ->
                             zis.copyTo(fos)
                         }
-                        extracted.add(outFile)
                     }
-                    zis.closeEntry()
-                    entry = zis.nextEntry
+                    extracted.add(outFile)
                 }
             }
         }
-        return extracted.sortedBy { naturalSortKey(it.name) }
+
+        tempZip.delete()
+        return Pair(comicTitle, extracted.sortedBy { naturalSortKey(it.name) })
+    }
+
+    private fun parseComicInfoTitle(xml: String): String? {
+        return try {
+            val factory = XmlPullParserFactory.newInstance()
+            val parser = factory.newPullParser()
+            parser.setInput(StringReader(xml))
+            var series = ""
+            var title = ""
+            var currentTag = ""
+            var event = parser.eventType
+            while (event != XmlPullParser.END_DOCUMENT) {
+                when (event) {
+                    XmlPullParser.START_TAG -> currentTag = parser.name
+                    XmlPullParser.TEXT -> {
+                        val text = parser.text.trim()
+                        if (text.isNotEmpty()) {
+                            if (currentTag == "Series") series = text
+                            if (currentTag == "Title") title = text
+                        }
+                    }
+                    XmlPullParser.END_TAG -> currentTag = ""
+                }
+                event = parser.next()
+            }
+            when {
+                series.isNotEmpty() && title.isNotEmpty() -> "$series - $title"
+                title.isNotEmpty() -> title
+                series.isNotEmpty() -> series
+                else -> null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun loadFolderImagesDirectly(folderUri: Uri): List<Uri> {
