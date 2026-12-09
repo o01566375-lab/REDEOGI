@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="amoled_black">#000000</color>
+    <color name="charcoal_card">#0D0D0D</color>
+    <color name="graphite_stroke">#4A4A4A</color>
+    <color name="graphite_dim">#262626</color>
+    <color name="chalk_white">#EFEFEF</color>
+    <color name="silver_lead">#9A9A9A</color>
+    <color name="hud_overlay">#D9000000</color>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">REDEOGI</string>
+    <string name="studio_tag">THE 13TH STAR LAB STUDIO // PENCIL SKETCH ED.</string>
+    <string name="select_folder">LINK MANGA FOLDER</string>
+    <string name="empty_hint">Tap LINK MANGA FOLDER to load .cbz, .zip, or chapter image folders.</string>
+</resources>
